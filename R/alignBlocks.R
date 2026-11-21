@@ -13,15 +13,15 @@
   ped = .blockPed(blockInput)
   earlyPed = .blockSchedule(ped)
   earlyRows = .blockRows(earlyPed)
+  nNodes = function(rows) sum(vapply(rows, function(r)
+    sum(lengths(lapply(r, `[[`, "idx"))), integer(1L)))
 
   # Also try later generations
   if(nrow(ped$fam)) {
     latePed = .blockSchedule(.blockLate(ped))
     lateRows = .blockRows(latePed)
-    nEarly = sum(vapply(earlyRows, function(r)
-      sum(vapply(r, function(b) length(b$idx), integer(1L))), integer(1L)))
-    nLate = sum(vapply(lateRows, function(r)
-      sum(vapply(r, function(b) length(b$idx), integer(1L))), integer(1L)))
+    nEarly = nNodes(earlyRows)
+    nLate = nNodes(lateRows)
     # Keep the earliest improved schedule unless the other removes copies
     if(nLate < nEarly) {
       ped = latePed
@@ -38,7 +38,15 @@
   }
 
   # Order rows and place copies
-  rows = .blockPlan(rows, ped)
+  planned = .blockPlan(rows, ped)
+  if(nNodes(planned) > nNodes(rows)) {
+    # Try turning parent blocks towards their children's partners
+    candidate = .blockPlan(rows, ped, lookAhead = TRUE)
+    # Keep the usual layout unless the completed plan uses fewer copies
+    if(nNodes(candidate) < nNodes(planned))
+      planned = candidate
+  }
+  rows = planned
 
   # Convert the chosen blocks
   out = .blockOutput(rows, ped, blockInput)
@@ -376,7 +384,7 @@
 
 
 # Order rows from their parent families and add copies to prevent crossings
-.blockPlan = function(rows, ped) {
+.blockPlan = function(rows, ped, lookAhead = FALSE) {
   fam = ped$fam
   nFam = nrow(fam)
   matPos = rep(NA_real_, nFam)
@@ -398,6 +406,7 @@
       # Locate each block from birth families, then copies and anchors
       key = rep(NA_real_, nBlock)
       anch = first = numeric(nBlock)
+      sibling = siblingFam = integer(nBlock)
       for(b in seq_len(nBlock)) {
         ids = rr[[b]]$idx
         birth = ped$familyOf[ids]
@@ -414,6 +423,13 @@
         }
         anch[b] = mean.default(ped$anchor[unique.default(ids)])
         first[b] = min(ids)
+
+        # Group siblings from one family, ignoring unrelated founder spouses
+        if(length(unique.default(birth[own])) == 1L && all(birth[!own] == 0L) &&
+           all(ped$depth[ids] == g) && !anyDuplicated.default(ids)) {
+          sibling[b] = min(ids[own])
+          siblingFam[b] = birth[own][1L]
+        }
       }
 
       # Put unanchored blocks on the same scale as parent positions
@@ -430,6 +446,13 @@
 
       # Reorder complete blocks with stable structural ties
       ord = order(key, anch, first, seq_len(nBlock))
+
+      # Keep adjacent sibling branches in input order, without moving other blocks
+      s = which(siblingFam[ord] > 0L)
+      for(pos in split.default(s, siblingFam[ord[s]])) {
+        if(length(pos) > 1L && all(diff(pos) == 1L))
+          ord[pos] = ord[pos][order(sibling[ord[pos]])]
+      }
       rr = rr[ord]
     }
 
@@ -446,7 +469,7 @@
     }
 
     # Turn primary children towards their ordered birth families
-    rr = .blockFace(rr, ped, matPos, personPos)
+    rr = .blockFace(rr, ped, matPos, personPos, lookAhead)
 
     # Rank birth families by the mating directly above
     birthFam = unique.default(ped$familyOf[ownPeople])
@@ -457,48 +480,31 @@
       famRank[birthFam] = seq_along(birthFam)
     }
 
-    # Repair rigid-boundary inversions with a bounded insertion pass
-    nOwn = length(ownPeople)
-    for(repair in seq_len(nOwn * nOwn)) {
-      info = .blockInfo(rr)
-      take = which(info$primary & ped$familyOf[info$idx] > 0L)
-      label = famRank[ped$familyOf[info$idx[take]]]
-      bad = which(diff(label) < 0L)
-      if(!length(bad))
-        break
-      bad = bad[1L] + 1L
-      person = info$idx[take[bad]]
-      higher = take[seq_len(bad - 1L)][label[seq_len(bad - 1L)] > label[bad]]
-      insert = min(info$block[higher])
-      current = info$block[take[bad]]
+    # Compare the usual left repairs with a right-first alternative
+    info = .blockInfo(rr)
+    take = which(info$primary & ped$familyOf[info$idx] > 0L)
+    label = famRank[ped$familyOf[info$idx[take]]]
+    bad = which(diff(label) < 0L)
+    if(length(bad)) {
+      baseline = .blockRepairRow(rr, ped, famRank, length(ownPeople))
 
-      # Retire all occurrences of this person
-      occ = which(info$idx == person)
-      for(k in occ)
-        rr[[info$block[k]]]$primary[info$local[k]] = FALSE
+      # Move the earlier child past the later children from earlier families
+      high = bad[1L]
+      later = which(seq_along(label) > high & label < label[high])
+      insert = max(info$block[take[later]])
+      candidate = .blockRepair(rr, info, info$idx[take[high]], insert, right = TRUE)
+      candidate = .blockRepairRow(candidate, ped, famRank, length(ownPeople))
 
-      # Reuse an existing earlier copy before adding another
-      cand = occ[info$block[occ] < insert]
-      if(length(cand)) {
-        chosen = cand[length(cand)]
-        rr[[info$block[chosen]]]$primary[info$local[chosen]] = TRUE
+      # Keep fewer copies, then a shorter span between repeated occurrences
+      a = .blockInfo(baseline)
+      b = .blockInfo(candidate)
+      shorter = FALSE
+      if(length(a$idx) == length(b$idx)) {
+        span = function(z) sum(vapply(split.default(z$x, z$idx), function(x)
+          diff(range.default(x)), numeric(1L)))
+        shorter = span(b) < span(a)
       }
-      else if(length(rr[[current]]$idx) == 1L && !length(rr[[current]]$mating)) {
-        # Move an unconstrained singleton instead of duplicating it
-        rr[[current]]$primary = TRUE
-        moving = rr[current]
-        rr = rr[-current]
-        if(current < insert)
-          insert = insert - 1L
-        rr = append(rr, moving, after = insert - 1L)
-      }
-      else {
-        # Keep the mating block and add one birth-side copy
-        group = max(vapply(rr, `[[`, integer(1L), "group")) + 1L
-        copy = list(idx = person, mating = integer(), group = group,
-                    primary = TRUE)
-        rr = append(rr, list(copy), after = insert - 1L)
-      }
+      rr = if(length(b$idx) < length(a$idx) || shorter) candidate else baseline
     }
 
     # Save compact row positions for ordering the next generation
@@ -525,9 +531,71 @@
 }
 
 
+# Repair remaining birth-order crossings by moving later children to the left
+.blockRepairRow = function(rr, ped, famRank, nOwn) {
+  for(repair in seq_len(nOwn * nOwn)) {
+    info = .blockInfo(rr)
+    take = which(info$primary & ped$familyOf[info$idx] > 0L)
+    label = famRank[ped$familyOf[info$idx[take]]]
+    bad = which(diff(label) < 0L)
+    if(!length(bad))
+      break
+    k = bad[1L]
+    earlier = which(label[seq_len(k)] > label[k + 1L])
+    insert = min(info$block[take[earlier]])
+    rr = .blockRepair(rr, info, info$idx[take[k + 1L]], insert)
+  }
+  rr
+}
+
+# Move a birth occurrence across a block boundary, reusing copies if possible
+.blockRepair = function(rr, info, person, insert, right = FALSE) {
+  occ = which(info$idx == person)
+  current = info$block[occ[info$primary[occ]]]
+
+  # Reuse an existing copy beyond the boundary
+  for(k in occ)
+    rr[[info$block[k]]]$primary[info$local[k]] = FALSE
+  cand = occ[if(right) info$block[occ] > insert else info$block[occ] < insert]
+  if(length(cand)) {
+    chosen = cand[if(right) 1L else length(cand)]
+    rr[[info$block[chosen]]]$primary[info$local[chosen]] = TRUE
+    return(rr)
+  }
+
+  after = if(right) insert else insert - 1L
+  if(length(rr[[current]]$idx) == 1L && !length(rr[[current]]$mating)) {
+    # Move an unconstrained singleton instead of adding a copy
+    rr[[current]]$primary = TRUE
+    moving = rr[current]
+    rr = rr[-current]
+    if(current < insert)
+      after = after - 1L
+    return(append(rr, moving, after = after))
+  }
+
+  # Keep the mating block and add one birth-side copy
+  group = max(vapply(rr, `[[`, integer(1L), "group")) + 1L
+  copy = list(idx = person, mating = integer(), group = group, primary = TRUE)
+  append(rr, list(copy), after = after)
+}
+
+
 # Orient rigid blocks from primary birth targets before cosmetic ties
-.blockFace = function(row, ped, matPos, personPos) {
+.blockFace = function(row, ped, matPos, personPos, lookAhead = FALSE) {
   info = .blockInfo(row)
+  if(lookAhead) {
+    # Locate parent pairs whose children are partners
+    centre = rep(NA_real_, nrow(ped$fam))
+    for(b in seq_along(row)) if(length(row[[b]]$mating)) {
+      pos = info$x[info$block == b]
+      centre[row[[b]]$mating] = (pos[-length(pos)] + pos[-1L]) / 2
+    }
+    both = which(ped$fam$faIdx > 0L & ped$fam$moIdx > 0L)
+    joined = cbind(ped$familyOf[ped$fam$faIdx[both]],
+                   ped$familyOf[ped$fam$moIdx[both]])
+    joined = joined[rowSums(joined > 0L) == 2L, , drop = FALSE]
+  }
   for(b in seq_along(row)) {
     ids = row[[b]]$idx
     loc = which(row[[b]]$primary & ped$familyOf[ids] > 0L)
@@ -540,14 +608,40 @@
     old = personPos[ids]
     dist1 = sum(abs(pos - old), na.rm = TRUE)
     dist2 = sum(abs(rev.default(pos) - old), na.rm = TRUE)
+
+    # On ties, face a lone child towards siblings in other blocks
+    sib1 = sib2 = 0
+    if(inv1 == inv2 && dist1 == dist2 && length(loc) == 1L &&
+       all(ped$familyOf[ids[-loc]] == 0L) &&
+       all(ped$depth[ids] == ped$depth[ids[loc]]) &&
+       !anyDuplicated.default(ids)) {
+      sibling = which(info$primary & info$block != b &
+                      ped$familyOf[info$idx] == ped$familyOf[ids[loc]])
+      if(length(sibling)) {
+        sib1 = sum(abs(pos[loc] - info$x[sibling]))
+        sib2 = sum(abs(rev.default(pos)[loc] - info$x[sibling]))
+      }
+    }
     mat = row[[b]]$mating
+    child1 = child2 = 0
+    if(lookAhead && length(mat) > 1L) {
+      # Bring linked child families closer by turning a whole parent block
+      trial = centre
+      trial[mat] = rev.default(centre[mat])
+      child1 = sum(abs(centre[joined[, 1L]] - centre[joined[, 2L]]), na.rm = TRUE)
+      child2 = sum(abs(trial[joined[, 1L]] - trial[joined[, 2L]]), na.rm = TRUE)
+    }
     fa = ped$fam$faIdx[mat]
     left1 = sum(ids[-length(ids)] == fa)
     left2 = sum(ids[-1L] == fa)
     reverse = if(inv1 != inv2) inv2 < inv1 else
-      if(dist1 != dist2) dist2 < dist1 else left2 > left1
+      if(dist1 != dist2) dist2 < dist1 else
+      if(sib1 != sib2) sib2 < sib1 else
+      if(child1 != child2) child2 < child1 else left2 > left1
     if(reverse) for(nm in c("idx", "mating", "primary"))
       row[[b]][[nm]] = rev.default(row[[b]][[nm]])
+    if(lookAhead && reverse)
+      centre[mat] = rev.default(centre[mat])
   }
   row
 }
