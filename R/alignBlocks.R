@@ -45,6 +45,12 @@
     # Keep the usual layout unless the completed plan uses fewer copies
     if(nNodes(candidate) < nNodes(planned))
       planned = candidate
+    if(nNodes(planned) > nNodes(rows)) {
+      # Try ordering free parent blocks by their children's branches
+      candidate = .blockPlan(rows, ped, lookAhead = TRUE, orderParents = TRUE)
+      if(nNodes(candidate) < nNodes(planned))
+        planned = candidate
+    }
   }
   rows = planned
 
@@ -384,7 +390,7 @@
 
 
 # Order rows from their parent families and add copies to prevent crossings
-.blockPlan = function(rows, ped, lookAhead = FALSE) {
+.blockPlan = function(rows, ped, lookAhead = FALSE, orderParents = FALSE) {
   fam = ped$fam
   nFam = nrow(fam)
   matPos = rep(NA_real_, nFam)
@@ -453,6 +459,27 @@
         if(length(pos) > 1L && all(diff(pos) == 1L))
           ord[pos] = ord[pos][order(sibling[ord[pos]])]
       }
+
+      # On a trial pass, order free parent blocks by their children's branches
+      if(orderParents && g < length(rows)) {
+        nextRow = .blockInfo(rows[[g + 1L]])
+        childBlock = nextRow$block[match(seq_len(ped$n), nextRow$idx)]
+        target = rep(NA_real_, nBlock)
+        for(b in seq_len(nBlock)) {
+          ids = rr[[b]]$idx
+          if(all(ped$depth[ids] == g & ped$familyOf[ids] == 0L) &&
+             !anyDuplicated.default(ids)) {
+            child = unlist(ped$kids[rr[[b]]$mating], use.names = FALSE)
+            branch = childBlock[child[ped$depth[child] == g + 1L]]
+            branch = branch[is.finite(branch)]
+            if(length(branch))
+              target[b] = stats::median.default(branch)
+          }
+        }
+        movable = which(is.finite(target[ord]))
+        if(length(movable) > 1L)
+          ord[movable] = ord[movable][order(target[ord[movable]], movable)]
+      }
       rr = rr[ord]
     }
 
@@ -480,20 +507,14 @@
       famRank[birthFam] = seq_along(birthFam)
     }
 
-    # Compare the usual left repairs with a right-first alternative
+    # Compare complete leftward and rightward repairs
     info = .blockInfo(rr)
     take = which(info$primary & ped$familyOf[info$idx] > 0L)
     label = famRank[ped$familyOf[info$idx[take]]]
     bad = which(diff(label) < 0L)
     if(length(bad)) {
       baseline = .blockRepairRow(rr, ped, famRank, length(ownPeople))
-
-      # Move the earlier child past the later children from earlier families
-      high = bad[1L]
-      later = which(seq_along(label) > high & label < label[high])
-      insert = max(info$block[take[later]])
-      candidate = .blockRepair(rr, info, info$idx[take[high]], insert, right = TRUE)
-      candidate = .blockRepairRow(candidate, ped, famRank, length(ownPeople))
+      candidate = .blockRepairRow(rr, ped, famRank, length(ownPeople), right = TRUE)
 
       # Keep fewer copies, then a shorter span between repeated occurrences
       a = .blockInfo(baseline)
@@ -531,8 +552,8 @@
 }
 
 
-# Repair remaining birth-order crossings by moving later children to the left
-.blockRepairRow = function(rr, ped, famRank, nOwn) {
+# Repair remaining birth-order crossings in either direction
+.blockRepairRow = function(rr, ped, famRank, nOwn, right = FALSE) {
   for(repair in seq_len(nOwn * nOwn)) {
     info = .blockInfo(rr)
     take = which(info$primary & ped$familyOf[info$idx] > 0L)
@@ -541,12 +562,21 @@
     if(!length(bad))
       break
     k = bad[1L]
-    earlier = which(label[seq_len(k)] > label[k + 1L])
-    insert = min(info$block[take[earlier]])
-    rr = .blockRepair(rr, info, info$idx[take[k + 1L]], insert)
+    if(right) {
+      later = which(seq_along(label) > k & label < label[k])
+      insert = max(info$block[take[later]])
+      person = info$idx[take[k]]
+    }
+    else {
+      earlier = which(label[seq_len(k)] > label[k + 1L])
+      insert = min(info$block[take[earlier]])
+      person = info$idx[take[k + 1L]]
+    }
+    rr = .blockRepair(rr, info, person, insert, right = right)
   }
   rr
 }
+
 
 # Move a birth occurrence across a block boundary, reusing copies if possible
 .blockRepair = function(rr, info, person, insert, right = FALSE) {
@@ -897,12 +927,18 @@
   else
     shift = solve(D, d)
 
-  # Make already-near vertical family stems exactly vertical
+  # Snap stems when possible; otherwise keep the feasible layout
   hit = abs(drop(centre %*% shift) - centreB) <= snap
-  if(any(hit))
-    shift = quadprog::solve.QP(
-      D, d, t(rbind(centre[hit, , drop = FALSE], cmat)),
-      c(centreB[hit], b), meq = sum(hit))$solution
+
+  if(any(hit)) {
+    Amat = t.default(rbind(centre[hit, , drop = FALSE], cmat))
+    snapped = tryCatch(
+      quadprog::solve.QP(D, d, Amat, bvec = c(centreB[hit], b), meq = sum(hit))$solution,
+      error = function(e) NULL)
+
+    if(!is.null(snapped))
+      shift = snapped
+  }
 
   x + shift[block]
 }
