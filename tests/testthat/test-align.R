@@ -66,8 +66,23 @@ test_that("node copies are explicit", {
   }
 })
 
+test_that("circular matings use one repeated person per mating row", {
+  lapply(3:4, function(g) {
+    p = seq_len(4*g)
+    q = p + ifelse(p %% 4 == 0, -3, 1)
+    N = 4*(g+1)
+    x = list2DF(list(id = seq_len(N),
+                    fid = c(rep(0, 4), ifelse(p %% 2 == 1, p, q)),
+                    mid = c(rep(0, 4), ifelse(p %% 2 == 0, p, q)),
+                    sex = rep_len(1:2, N)))
+    a = alignPed(x)
+
+    expect_equal(tabulate(a$nodes$gen), c(rep(5L, g), 4L))
+    expect_equal(a$nodes$id[a$nodes$primary], as.character(seq_len(N)))
+  })
+})
+
 test_that("hidden-founder branches move inward under ancestors", {
-  skip("not implemented yet")
   x = data.frame(id = 1:8,
                  fid = c(0, 0, 1, 0, 1, 0, 3, 5),
                  mid = c(0, 0, 2, 0, 2, 0, 4, 6),

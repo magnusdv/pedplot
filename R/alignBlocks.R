@@ -635,6 +635,29 @@
     inv1 = if(length(target) > 1L) sum(pmax(0, -diff(target))) else 0
     inv2 = if(length(target) > 1L) sum(pmax(0, diff(target))) else 0
     pos = info$x[info$block == b]
+
+    # Try another birth occurrence when reversing a repeated child
+    dup = ids[duplicated.default(ids)]
+    dup = ids[loc][ids[loc] %in% dup]
+    if(length(dup) && min(inv1, inv2) > 0) {
+      primary = row[[b]]$primary
+      reversed = rev.default(pos)
+      for(i in dup) {
+        cand = rev.default(which(ids == i))
+        primary[cand] = FALSE
+        k = which.min(abs(reversed[cand] - matPos[ped$familyOf[i]]))
+        primary[cand[k]] = TRUE
+      }
+
+      # Keep the original choices unless the birth order strictly improves
+      target = matPos[ped$familyOf[ids[primary & ped$familyOf[ids] > 0L]]]
+      inv = if(length(target) > 1L) sum(pmax(0, diff(target))) else 0
+      if(inv < min(inv1, inv2)) {
+        inv2 = inv
+        row[[b]]$primary = primary
+      }
+    }
+
     old = personPos[ids]
     dist1 = sum(abs(pos - old), na.rm = TRUE)
     dist2 = sum(abs(rev.default(pos) - old), na.rm = TRUE)
