@@ -60,7 +60,8 @@ partsPed = function(align, scale, labs = align$input$id,
   # Apply affected fill unless overridden explicitly
   fillDefault = rep.int(NA_integer_, nrow(input))
   fillDefault[input$id %in% aff] = 1L
-  fill = if(missing(fill)) fillDefault else .prepSymbolArg(fill, input, fillDefault)
+  fill = if(missing(fill)) fillDefault else
+    .prepSymbolArg(fill, input, fillDefault)
 
   # Symbol shapes before indexing duplicate nodes
   shapeDefault = .shapeSex(input$sex)
@@ -112,9 +113,14 @@ partsPed = function(align, scale, labs = align$input$id,
   textAnnot = textAnnot[c("node", "idx", "id", "x", "y", "label", "cex",
                           "col", "font", "family", "srt", "adjx", "adjy")]
 
+  # Extra half-width and half-height of diamond symbols
+  diamond = symbols$shape == "diamond"
+  dx = 0.05 * scale$boxw * diamond
+  dy = 0.05 * scale$boxh * diamond
+
   list(symbols = symbols,
-       segments = .partsSegments(align, scale),
-       curves = .partsCurves(align),
+       segments = .partsSegments(align, scale, dx, dy),
+       curves = .partsCurves(align, dy),
        texts = .partsTexts(align, scale, labs),
        textAnnot = textAnnot,
        title = titlePart,
@@ -138,7 +144,7 @@ partsPed = function(align, scale, labs = align$input$id,
 
 
 # Build all straight connector segments
-.partsSegments = function(align, scale) {
+.partsSegments = function(align, scale, dx, dy) {
   nodes = align$nodes
   edges = align$edges
   mats = align$matings
@@ -176,9 +182,9 @@ partsPed = function(align, scale, labs = align$input$id,
       ii = nSeg + seq_len(len)
 
       type[ii] = "spouse"
-      x0[ii] = nodes$x[left] + boxw / 2
+      x0[ii] = nodes$x[left] + boxw / 2 + dx[left]
       y0[ii] = yy
-      x1[ii] = nodes$x[right] - boxw / 2
+      x1[ii] = nodes$x[right] - boxw / 2 - dx[right]
       y1[ii] = yy
       col[ii] = lty[ii] = lwd[ii] = 1
       nSeg = nSeg + len
@@ -191,10 +197,11 @@ partsPed = function(align, scale, labs = align$input$id,
         ii = nSeg + seq_len(len)
         yy2 = yy[dd] - boxh / 10
 
+        # Diamonds are narrower at the height of the second line
         type[ii] = "spouse2"
-        x0[ii] = nodes$x[left[dd]] + boxw / 2
+        x0[ii] = nodes$x[left[dd]] + boxw / 2 - dx[left[dd]]
         y0[ii] = yy2
-        x1[ii] = nodes$x[right[dd]] - boxw / 2
+        x1[ii] = nodes$x[right[dd]] - boxw / 2 + dx[right[dd]]
         y1[ii] = yy2
         col[ii] = lty[ii] = lwd[ii] = 1
         nSeg = nSeg + len
@@ -223,7 +230,7 @@ partsPed = function(align, scale, labs = align$input$id,
       # Each child gets one short vertical line up to the sibship bar
       type[ii] = "child"
       x0[ii] = nodes$x[ch]
-      y0[ii] = nodes$y[ch]
+      y0[ii] = nodes$y[ch] + dy[ch]
       x1[ii] = target
       y1[ii] = yTop
       col[ii] = lty[ii] = lwd[ii] = 1
@@ -249,7 +256,8 @@ partsPed = function(align, scale, labs = align$input$id,
         next
 
       px = mean(nodes$x[par])
-      py = if(length(par) == 1L) nodes$y[par] - boxh else mean(nodes$y[par] - boxh / 2)
+      py = if(length(par) == 1L) nodes$y[par] - boxh - dy[par] else
+        mean(nodes$y[par] - boxh / 2)
       trng = range(target)
 
       # Keep the parent stem away from the ends of wide sibship bars
@@ -288,7 +296,7 @@ partsPed = function(align, scale, labs = align$input$id,
 
 
 # Build dotted duplicate curves as sampled points
-.partsCurves = function(align) {
+.partsCurves = function(align, dy) {
   edges = align$edges[align$edges$type == "duplicate", ]
   nodes = align$nodes
   if(!nrow(edges))
@@ -315,12 +323,13 @@ partsPed = function(align, scale, labs = align$input$id,
   x = y = numeric(nTot)
   id = rep(nodes$id[fr], each = nPts)
   bend = 0.5 - (seq(-7, 7))^2 / 98
+  top = nodes$y + dy
 
   # Loop over duplicate pairs and write one point block per curve
   for(i in seq_len(nPair)) {
     ii = (i - 1L) * nPts + seq_len(nPts)
     x[ii] = seq.int(nodes$x[fr[i]], nodes$x[to[i]], length.out = nPts)
-    y[ii] = seq.int(nodes$y[fr[i]], nodes$y[to[i]], length.out = nPts) + bend
+    y[ii] = seq.int(top[fr[i]], top[to[i]], length.out = nPts) + bend
   }
 
   list2DF(list(
