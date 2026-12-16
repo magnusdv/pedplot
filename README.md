@@ -38,7 +38,7 @@ circle. Here **pedplot** needs only one repeated person, while
 **pedtools** 2.12.0 uses four duplications.
 
 ``` r
-x = halfSibPed() |> addSon(3) |> addSon(c(1, 6))
+x = halfSibCircular(g = 1)
 plot(x, title = "pedtools 2.12.0")
 plotPed(x, title = "pedplot")
 ```
@@ -48,7 +48,7 @@ plotPed(x, title = "pedplot")
 #### Hidden founders
 
 A novel feature of **pedplot** is the ability to hide selected founders.
-This often simplify the display of large pedigrees.
+This often simplifies the display of large pedigrees.
 
 ``` r
 x = linearPed(2)
@@ -57,6 +57,21 @@ plotPed(x, hideFounders = c(2, 4), title = "Founders hidden")
 ```
 
 <img src="man/figures/README-hidden-founders-1.png" alt="" width="100%" style="display: block; margin: auto;" />
+
+#### Overriding symbol shapes
+
+Sometimes it is useful to override the default symbol shapes for certain
+pedigree members. For instance, diamond shapes are often used to mask
+the sex of some individuals. In **pedtools** 2.12.0, only pedigree
+leaves could be shown as diamonds, while **pedplot** allows overriding
+the shapes for any individual.
+
+``` r
+x = nuclearPed()
+plotPed(x, shape = c("diamond", "diamond", "triangle"))
+```
+
+<img src="man/figures/README-shapes-1.png" alt="" width="35%" style="display: block; margin: auto;" />
 
 #### Exact sizes
 
