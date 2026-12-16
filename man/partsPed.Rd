@@ -25,6 +25,7 @@ partsPed(
   textAnnot = NULL,
   title = NULL,
   titleArgs = list(),
+  shape = NULL,
   ...
 )
 }
@@ -65,6 +66,10 @@ or a list with labels first and graphical arguments after.}
 
 \item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the
 title.}
+
+\item{shape}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or
+\code{"triangle"}), specified as a character vector like \code{col} and \code{fill}.
+Defaults are based on sex and \code{miscarriage}.}
 
 \item{...}{Not used.}
 }

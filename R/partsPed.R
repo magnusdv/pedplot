@@ -13,6 +13,9 @@
 #'   title.
 #' @param col,fill,lty,lwd Graphical values recycled over individuals. Named
 #'   values apply to every corresponding ID.
+#' @param shape Symbol shapes (`"square"`, `"circle"`, `"diamond"` or
+#'   `"triangle"`), specified as a character vector like `col` and `fill`.
+#'   Defaults are based on sex and `miscarriage`.
 #' @param hatched IDs of individuals whose symbols are hatched.
 #' @param hatchCol Hatch colours, defaulting to the corresponding border colours.
 #' @param hatchDensity,hatchAngle Hatch density and angle.
@@ -39,7 +42,8 @@ partsPed = function(align, scale, labs = align$input$id,
                     hatched = NULL, hatchCol = col, hatchDensity = 25, hatchAngle = 45,
                     hatchLwd = 1, aff = NULL, carrier = NULL, deceased = NULL,
                     miscarriage = NULL, proband = NULL,
-                    textAnnot = NULL, title = NULL, titleArgs = list(), ...) {
+                    textAnnot = NULL, title = NULL, titleArgs = list(),
+                    shape = NULL, ...) {
   input = align$input
   nodes = align$nodes
 
@@ -56,12 +60,17 @@ partsPed = function(align, scale, labs = align$input$id,
   # Apply affected fill unless overridden explicitly
   fillDefault = rep.int(NA_integer_, nrow(input))
   fillDefault[input$id %in% aff] = 1L
-  fill = if(missing(fill)) fillDefault else
-    .prepSymbolArg(fill, input, fillDefault)
+  fill = if(missing(fill)) fillDefault else .prepSymbolArg(fill, input, fillDefault)
 
-  # Symbol shape
-  shape = .shapeSex(nodes$sex)
-  shape[nodes$id %in% miscarriage] = "triangle"
+  # Symbol shapes before indexing duplicate nodes
+  shapeDefault = .shapeSex(input$sex)
+  shapeDefault[input$id %in% miscarriage] = "triangle"
+  if(!is.null(shape) && !is.character(shape))
+    stop2("`shape` must be a character vector")
+  bad = .mysetdiff(shape, c("square", "circle", "diamond", "triangle"))
+  if(length(bad))
+    stop2("Unknown shape: ", bad)
+  shape = if(length(shape)) .prepSymbolArg(shape, input, shapeDefault) else shapeDefault
 
   # Convert node-top y to the lower symbol edge used by drawPed
   symbols = list2DF(list(
@@ -73,7 +82,7 @@ partsPed = function(align, scale, labs = align$input$id,
     width = rep(scale$boxw, nrow(nodes)),
     height = rep(scale$boxh, nrow(nodes)),
     sex = nodes$sex,
-    shape = shape,
+    shape = shape[nodes$idx],
     col = col[nodes$idx],
     fill = fill[nodes$idx],
     lty = lty[nodes$idx],

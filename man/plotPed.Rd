@@ -43,6 +43,9 @@ or a list with labels first and graphical arguments after.}
 title.}
     \item{\code{col,fill,lty,lwd}}{Graphical values recycled over individuals. Named
 values apply to every corresponding ID.}
+    \item{\code{shape}}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or
+\code{"triangle"}), specified as a character vector like \code{col} and \code{fill}.
+Defaults are based on sex and \code{miscarriage}.}
     \item{\code{hatched}}{IDs of individuals whose symbols are hatched.}
     \item{\code{hatchCol}}{Hatch colours, defaulting to the corresponding border colours.}
     \item{\code{hatchDensity,hatchAngle}}{Hatch density and angle.}
@@ -103,6 +106,9 @@ plotPed(x, col = 2:4, lty = 1:3, cex = 1.5, lwd = 3)
 plotPed(x, cex = 2, fill = c("2" = "gold"))
 plotPed(x, cex = 2, fill = c("2" = "gold"), col = c("2" = "gold"))
 plotPed(x, cex = 2, fill = c("2" = "gold"), hatched = "2", hatchDensity = 20)
+
+# Change symbol shapes without changing sex
+plotPed(x, shape = c("1" = "diamond"))
 
 # Hatching
 plotPed(x, hatched = 3, cex = 1.5)

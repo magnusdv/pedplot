@@ -38,7 +38,7 @@
 #' @param draw A logical indicating whether the plot should be drawn.
 #' @inheritDotParams alignPed hideFounders
 #' @inheritDotParams scalePed cex symbolsize symbolsizeUnit margins marginsUnit padding paddingUnit xlim ylim
-#' @inheritDotParams partsPed col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs
+#' @inheritDotParams partsPed shape col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs
 #'
 #' @returns Invisibly, an object containing the alignment (`align`), scaling
 #'   information (`scale`), drawing tables (`parts`) and matched call (`call`).
@@ -59,6 +59,9 @@
 #' plotPed(x, cex = 2, fill = c("2" = "gold"))
 #' plotPed(x, cex = 2, fill = c("2" = "gold"), col = c("2" = "gold"))
 #' plotPed(x, cex = 2, fill = c("2" = "gold"), hatched = "2", hatchDensity = 20)
+#'
+#' # Change symbol shapes without changing sex
+#' plotPed(x, shape = c("1" = "diamond"))
 #'
 #' # Hatching
 #' plotPed(x, hatched = 3, cex = 1.5)
