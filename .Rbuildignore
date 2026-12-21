@@ -4,3 +4,4 @@
 ^Rprof\.out$
 ^notes-private$
 ^README\.Rmd$
+^cran-comments\.md$
