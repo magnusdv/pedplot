@@ -5,8 +5,3 @@ export(drawPed)
 export(partsPed)
 export(plotPed)
 export(scalePed)
-importFrom(graphics,
-  par,
-  strheight,
-  strwidth
-)
