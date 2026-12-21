@@ -3,9 +3,6 @@
 #' Draw a plot object made by [partsPed()]. This function only draws the given tables and
 #' does not inspect the pedigree.
 #'
-#' Note that plot margins and user coordinates are retained after plotting to allow
-#' further annotation using standard graphics functions.
-#'
 #' @param parts Output from [partsPed()].
 #' @param scale Output from [scalePed()].
 #' @param new A logical. If TRUE, start a new plot.
@@ -23,10 +20,9 @@
 #' @export
 drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
 
-  if(!keep.par) {
-    oldpar = graphics::par(c(scale$marginType, "xpd"))
-    on.exit(graphics::par(oldpar))
-  }
+  # Restore graphics parameters
+  old = graphics::par(c("xpd", if(new) scale$marginType else "usr"))
+  on.exit(if(!is.null(old)) graphics::par(old))
 
   if(new) {
     # Set either line or physical margins before initialising user coordinates
@@ -152,7 +148,7 @@ drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
     do.call(graphics::mtext, c(list(text = tit$text, side = 3), tit$args))
 
   if(new && keep.par)
-    old = old["xpd"]
+    old = NULL
 
   invisible(parts)
 }

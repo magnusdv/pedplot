@@ -25,10 +25,6 @@ Invisibly returns \code{parts}.
 Draw a plot object made by \code{\link[=partsPed]{partsPed()}}. This function only draws the given tables and
 does not inspect the pedigree.
 }
-\details{
-Note that plot margins and user coordinates are retained after plotting to allow
-further annotation using standard graphics functions.
-}
 \examples{
 x = data.frame(id = 1:3, fid = c(0, 0, 1), mid = c(0, 0, 2), sex = c(1, 2, 1))
 res = plotPed(x, draw = FALSE)
