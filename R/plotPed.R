@@ -2,8 +2,8 @@
 #'
 #' Plot a pedigree or a list of pedigrees.
 #'
-#' `plotPed()` is the main plotting function in **pedplot**. The input may be a
-#' pedigree data frame, a `pedtools::ped` object, or a list of either.
+#' `plotPed()` is the main plotting function in **pedplot**. The input may be a pedigree
+#' data frame, a `pedtools::ped` object, or a list of either.
 #'
 #' The workflow is approximately as follows:
 #'
@@ -16,35 +16,37 @@
 #'   drawPed(parts, scale)
 #' ```
 #'
-#' Most arguments are passed through `...`. Arguments controlling pedigree
-#' alignment are handled by [alignPed()], sizes and plot limits by [scalePed()],
-#' and graphical content by [partsPed()].
+#' Most arguments are passed through `...`. Arguments controlling pedigree alignment are
+#' handled by [alignPed()], sizes and plot limits by [scalePed()], and graphical content
+#' by [partsPed()].
 #'
-#' Graphical vectors may be supplied in input order or as named vectors, in
-#' which case the names are interpreted as individual IDs. The `textAnnot`
-#' argument gives text around or inside symbols; see the examples below.
+#' Graphical vectors may be supplied in input order or as named vectors, in which case the
+#' names are interpreted as individual IDs. The `textAnnot` argument gives text around or
+#' inside symbols; see the examples below.
 #'
-#' With `draw = FALSE`, the alignment, scaling and drawing parts are returned
-#' without producing a plot. The prepared plot may subsequently be drawn with
-#' `drawPed(res$parts, res$scale)`. The `scale` object is required separately
-#' because `parts` contains drawing coordinates, while `scale` contains the
-#' margins and plot limits needed to interpret those coordinates.
+#' With `draw = FALSE`, the alignment, scaling and drawing parts are returned without
+#' producing a plot. The prepared plot may subsequently be drawn with `drawPed(res$parts,
+#' res$scale)`. The `scale` object is required separately because `parts` contains drawing
+#' coordinates, while `scale` contains the margins and plot limits needed to interpret
+#' those coordinates.
 #'
 #' @param x A pedigree data frame with columns `id`, `fid`, `mid` and `sex`, a
 #'   `pedtools::ped` object, or a list of either.
-#' @param labs Labels printed below pedigree symbols. By default, individual IDs
-#'   are used. A named vector applies labels by ID, while an unnamed vector is
-#'   interpreted in input order.
+#' @param labs Labels printed below pedigree symbols. By default, individual IDs are used.
+#'   A named vector applies labels by ID, while an unnamed vector is interpreted in input
+#'   order.
 #' @param draw A logical indicating whether the plot should be drawn.
+#' @param keep.par A logical. If TRUE, retain the graphical parameters after plotting,
+#'   allowing further annotation of the plot.
 #' @inheritDotParams alignPed hideFounders
 #' @inheritDotParams scalePed cex symbolsize symbolsizeUnit margins marginsUnit padding paddingUnit xlim ylim
 #' @inheritDotParams partsPed shape col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs
 #'
-#' @returns Invisibly, an object containing the alignment (`align`), scaling
-#'   information (`scale`), drawing tables (`parts`) and matched call (`call`).
+#' @returns Invisibly, an object of class `pedplot`, containing the alignment (`align`),
+#'   scaling information (`scale`), drawing tables (`parts`) and matched call (`call`).
 #'
-#' @seealso [alignPed()], [scalePed()] and [partsPed()] for the individual
-#'   preparation steps, and [drawPed()] for drawing prepared parts.
+#' @seealso [alignPed()], [scalePed()] and [partsPed()] for the individual preparation
+#'   steps, and [drawPed()] for drawing prepared parts.
 #'
 #' @examples
 #' # Trio pedigree
@@ -76,8 +78,7 @@
 #' # Text annotations
 #' plotPed(x, textAnnot = list(top = c("1" = "Father"),
 #'                             inside = c("3" = "P")))
-#' plotPed(x, textAnnot = list(
-#'   left = list(c("3" = "Proband"), col = 2, font = 2)))
+#' plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
 #'
 #' # Multiple pedigrees
 #' plotPed(list(x, x, x))
@@ -91,17 +92,22 @@
 #' drawPed(res$parts, res$scale)
 #'
 #' # Manual edit of the plot data
-#' res$parts$symbols$shape[1] = "diamond"
 #' res$parts$symbols$fill[1] = "yellow"
 #' drawPed(res$parts, res$scale)
 #'
 #' @export
-plotPed = function(x = NULL, labs = NULL, draw = TRUE, ...) {
+plotPed = function(x = NULL, labs = NULL, draw = TRUE, keep.par = FALSE, ...) {
   call = match.call()
 
   align = alignPed(x, ...)
 
   labs = labs %||% align$input$id
+
+  # Avoid unwanted Rplots.pdf in the working directory
+  if(!draw && grDevices::dev.cur() == 1L) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+  }
 
   scale = scalePed(align, labs = labs, ...)
   parts = partsPed(align, scale, labs = labs, ...)
@@ -110,7 +116,7 @@ plotPed = function(x = NULL, labs = NULL, draw = TRUE, ...) {
   class(res) = "pedplot"
 
   if(draw)
-    drawPed(parts, scale)
+    drawPed(parts, scale, keep.par = keep.par)
 
   invisible(res)
 }

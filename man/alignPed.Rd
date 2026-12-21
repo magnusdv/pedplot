@@ -7,22 +7,30 @@
 alignPed(x = NULL, hideFounders = NULL, ...)
 }
 \arguments{
-\item{x}{A data frame with columns \code{id}, \code{fid}, \code{mid} and \code{sex}.}
+\item{x}{A data frame with columns \code{id}, \code{fid}, \code{mid} and \code{sex}, a \code{pedtools::ped}
+object, or a list of either. Unknown parents are coded as 0, and sex as 1 (male), 2
+(female) or 0 (unknown).}
 
-\item{hideFounders}{Founder IDs to hide from the plot.}
+\item{hideFounders}{Founder IDs to hide from the plot. Both the founder and their
+spouse must be monogamous.}
 
-\item{...}{Further arguments.}
+\item{...}{For lists of pedigrees, optional arguments \code{nrow} and \code{ncol} specify the
+grid dimensions, \code{widths} and \code{heights} the relative column widths and row heights,
+and \code{gap} the horizontal and vertical spacing between pedigrees.}
 }
 \value{
-A list with input, nodes, matings, edges and metadata.
+An object of class \code{pedalign}, a list containing the standardised pedigree
+(\code{input}), plotted individuals (\code{nodes}), parental unions (\code{matings}), connections
+(\code{edges}) and additional information (\code{meta}).
 }
 \description{
-Build plot positions for a pedigree. Input data must use the pedsuite column
-names \code{id}, \code{fid}, \code{mid} and \code{sex}.
+Build plot positions for a pedigree. Input data must use the pedsuite column names
+\code{id}, \code{fid}, \code{mid} and \code{sex}.
 }
 \examples{
 x = data.frame(id = 1:4, fid = c(0, 0, 1, 1),
                mid = c(0, 0, 2, 2), sex = c(1, 2, 1, 2))
 align = alignPed(x)
 align$nodes
+
 }

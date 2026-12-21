@@ -61,7 +61,6 @@
 #' scalePed(align, padding = c(1, 0, 0, 0), paddingUnit = "sym")
 #'
 #' @export
-#' @importFrom graphics par strheight strwidth
 scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
                     symbolsizeUnit = c("auto", "in", "cm", "mm"),
                     margins = 1, marginsUnit = c("lines", "in", "cm", "mm"),
@@ -87,13 +86,8 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
   textAnnot = .prepTextAnnot(align, textAnnot, cex)
 
   # Single-parent labels are drawn beside symbols rather than below them
-  matings = align$matings
-  singleParent = matings$singleParent
-  sideNode = if(!nrow(matings)) integer(0) else
-    unique(c(matings$faNode[singleParent], matings$moNode[singleParent]))
-
   hasLab = nzchar(labsNode)
-  side = hasLab & nodes$node %in% sideNode[sideNode > 0L]
+  side = hasLab & nodes$node %in% .singleParentNodes(align)
   below = hasLab & !side
 
   curve = .curveRange(align)
@@ -251,8 +245,8 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
     hscale = xs$scale
   }
   else {
-    left = xlim[1L]
-    right = xlim[2L]
+    left = xlim[[1L]]
+    right = xlim[[2L]]
     if(right - left <= 0)
       stop2("`xlim` must be increasing")
     hscale = psize[1L] / (right - left)
@@ -329,6 +323,18 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
 
 # Measure possibly multiline text in inches
 .textSizeIn = function(txt, cex) {
+  lineh = graphics::strheight("M", units = "inches", cex = cex)
+  width = height = numeric(length(txt))
+  nz = nzchar(txt)
+
+  width[nz] = graphics::strwidth(txt[nz], units = "inches", cex = cex)
+  height[nz] = graphics::strheight(txt[nz], units = "inches", cex = cex)
+
+  list(width = width, height = height, lineh = lineh)
+}
+
+# Old version (not used)
+.textSizeIn_OLD = function(txt, cex) {
   txt = as.character(txt)
   lineh = graphics::strheight("M", units = "inches", cex = cex)
   width = height = numeric(length(txt))

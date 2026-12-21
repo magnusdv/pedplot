@@ -16,26 +16,19 @@
   nNodes = function(rows) sum(vapply(rows, function(r)
     sum(lengths(lapply(r, `[[`, "idx"))), integer(1L)))
 
-  # Also try later generations
-  if(nrow(ped$fam)) {
+  # Try later generations (only if there are repeated individuals)
+  nEarly = nNodes(earlyRows)
+  rows = earlyRows
+
+  if(nEarly > ped$n) {
     latePed = .blockSchedule(.blockLate(ped))
     lateRows = .blockRows(latePed)
-    nEarly = nNodes(earlyRows)
-    nLate = nNodes(lateRows)
-    # Keep the earliest improved schedule unless the other removes copies
-    if(nLate < nEarly) {
-      ped = latePed
+    if(nNodes(lateRows) < nEarly) {
+      earlyPed = latePed
       rows = lateRows
     }
-    else {
-      ped = earlyPed
-      rows = earlyRows
-    }
   }
-  else {
-    ped = earlyPed
-    rows = earlyRows
-  }
+  ped = earlyPed
 
   # Order rows and place copies
   planned = .blockPlan(rows, ped)
@@ -216,11 +209,7 @@
 
 # Build parent indexes, safe generations and one row per mating
 .blockPed = function(input) {
-  # Reject empty input before constructing indexes
   n = nrow(input)
-  if(!n)
-    stop2("No individuals")
-
   fa = .parentIdx(input$fid, input$id, "father")
   mo = .parentIdx(input$mid, input$id, "mother")
 
@@ -235,7 +224,7 @@
 
   if(length(child)) {
     # Keep children with the same ordered parent pair together
-    key = fa[child] * (n + 1L) + mo[child]
+    key = fa[child] * (n + 1) + mo[child]
     group = match(key, unique.default(key))
     nFam = max(group)
 
@@ -347,7 +336,7 @@
 
     # Orient complete trails without changing their mating links
     if(length(blocks))
-      blocks = lapply(blocks, .blockOrient, fam = fam, anchor = ped$anchor)
+      blocks = lapply(blocks, .blockOrient, anchor = ped$anchor)
 
     # Find people already supplied by spouse trails
     used = unique.default(unlist(lapply(blocks, `[[`, "idx"), use.names = FALSE))
@@ -628,6 +617,9 @@
   }
   for(b in seq_along(row)) {
     ids = row[[b]]$idx
+    if(length(ids) == 1L)
+      next
+
     loc = which(row[[b]]$primary & ped$familyOf[ids] > 0L)
     target = matPos[ped$familyOf[ids[loc]]]
 
@@ -701,7 +693,7 @@
 
 
 # Choose trail direction from structure, spouse side and input order
-.blockOrient = function(block, fam, anchor) {
+.blockOrient = function(block, anchor) {
   # Singletons have no direction to choose
   idx = block$idx
   if(length(idx) < 2L)
@@ -945,7 +937,7 @@
     cmat[cbind(j, adj)] = -1
     cmat[cbind(j, adj + 1L)] = 1
     b = 1 - (x[first[adj + 1L]] - x[last[adj]])
-    shift = quadprog::solve.QP(D, d, t(cmat), b)$solution
+    shift = quadprog::solve.QP(D, d, t.default(cmat), b)$solution
   }
   else
     shift = solve(D, d)
@@ -981,7 +973,6 @@
   faOcc = moOcc = integer(nFam)
   one = which(xor(fam$faIdx > 0L, fam$moIdx > 0L))
   oneByGen = split.default(one, factor(fam$gen[one], levels = seq_along(rows)))
-  matByGen = split.default(seq_len(nFam), factor(fam$gen, levels = seq_along(rows)))
   at = 0L
 
   # Place each row from parent centres while preserving rigid blocks

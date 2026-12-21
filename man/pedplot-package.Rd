@@ -6,7 +6,7 @@
 \alias{pedplot-package}
 \title{pedplot: Flexible Pedigree Plotting}
 \description{
-A fresh approach to pedigree plotting, offering improved alignments and detailed annotation options. Lineage plots can be formed by hiding selected founders. 'pedplot' is part of the 'pedsuite' ecosystem for pedigree analysis in R.
+Flexible plotting and annotation of pedigrees, with emphasis on reducing line crossings and duplication of individuals. Lineage plots can be formed by hiding selected founders. Separate functions for alignment, scaling and drawing facilitate integration with other packages. Part of the 'pedsuite' ecosystem for pedigree analysis, described in Vigeland (2021, ISBN:9780128244302) and used in the online application 'QuickPed' (Vigeland, 2022) \doi{10.1186/s12859-022-04759-y}.
 }
 \seealso{
 Useful links:

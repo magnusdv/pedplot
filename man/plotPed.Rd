@@ -4,22 +4,26 @@
 \alias{plotPed}
 \title{Plot pedigrees}
 \usage{
-plotPed(x = NULL, labs = NULL, draw = TRUE, ...)
+plotPed(x = NULL, labs = NULL, draw = TRUE, keep.par = FALSE, ...)
 }
 \arguments{
 \item{x}{A pedigree data frame with columns \code{id}, \code{fid}, \code{mid} and \code{sex}, a
 \code{pedtools::ped} object, or a list of either.}
 
-\item{labs}{Labels printed below pedigree symbols. By default, individual IDs
-are used. A named vector applies labels by ID, while an unnamed vector is
-interpreted in input order.}
+\item{labs}{Labels printed below pedigree symbols. By default, individual IDs are used.
+A named vector applies labels by ID, while an unnamed vector is interpreted in input
+order.}
 
 \item{draw}{A logical indicating whether the plot should be drawn.}
+
+\item{keep.par}{A logical. If TRUE, retain the graphical parameters after plotting,
+allowing further annotation of the plot.}
 
 \item{...}{
   Arguments passed on to \code{\link{alignPed}}, \code{\link{scalePed}}, \code{\link{partsPed}}
   \describe{
-    \item{\code{hideFounders}}{Founder IDs to hide from the plot.}
+    \item{\code{hideFounders}}{Founder IDs to hide from the plot. Both the founder and their
+spouse must be monogamous.}
     \item{\code{cex}}{Text size multiplier for labels.}
     \item{\code{symbolsize}}{Symbol size. With \code{symbolsizeUnit = "auto"} this is a
 multiplier of the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an
@@ -59,15 +63,15 @@ Defaults are based on sex and \code{miscarriage}.}
   }}
 }
 \value{
-Invisibly, an object containing the alignment (\code{align}), scaling
-information (\code{scale}), drawing tables (\code{parts}) and matched call (\code{call}).
+Invisibly, an object of class \code{pedplot}, containing the alignment (\code{align}),
+scaling information (\code{scale}), drawing tables (\code{parts}) and matched call (\code{call}).
 }
 \description{
 Plot a pedigree or a list of pedigrees.
 }
 \details{
-\code{plotPed()} is the main plotting function in \strong{pedplot}. The input may be a
-pedigree data frame, a \code{pedtools::ped} object, or a list of either.
+\code{plotPed()} is the main plotting function in \strong{pedplot}. The input may be a pedigree
+data frame, a \code{pedtools::ped} object, or a list of either.
 
 The workflow is approximately as follows:
 
@@ -79,19 +83,18 @@ if(draw)
   drawPed(parts, scale)
 }\if{html}{\out{</div>}}
 
-Most arguments are passed through \code{...}. Arguments controlling pedigree
-alignment are handled by \code{\link[=alignPed]{alignPed()}}, sizes and plot limits by \code{\link[=scalePed]{scalePed()}},
-and graphical content by \code{\link[=partsPed]{partsPed()}}.
+Most arguments are passed through \code{...}. Arguments controlling pedigree alignment are
+handled by \code{\link[=alignPed]{alignPed()}}, sizes and plot limits by \code{\link[=scalePed]{scalePed()}}, and graphical content
+by \code{\link[=partsPed]{partsPed()}}.
 
-Graphical vectors may be supplied in input order or as named vectors, in
-which case the names are interpreted as individual IDs. The \code{textAnnot}
-argument gives text around or inside symbols; see the examples below.
+Graphical vectors may be supplied in input order or as named vectors, in which case the
+names are interpreted as individual IDs. The \code{textAnnot} argument gives text around or
+inside symbols; see the examples below.
 
-With \code{draw = FALSE}, the alignment, scaling and drawing parts are returned
-without producing a plot. The prepared plot may subsequently be drawn with
-\code{drawPed(res$parts, res$scale)}. The \code{scale} object is required separately
-because \code{parts} contains drawing coordinates, while \code{scale} contains the
-margins and plot limits needed to interpret those coordinates.
+With \code{draw = FALSE}, the alignment, scaling and drawing parts are returned without
+producing a plot. The prepared plot may subsequently be drawn with \code{drawPed(res$parts, res$scale)}. The \code{scale} object is required separately because \code{parts} contains drawing
+coordinates, while \code{scale} contains the margins and plot limits needed to interpret
+those coordinates.
 }
 \examples{
 # Trio pedigree
@@ -123,8 +126,7 @@ plotPed(x, aff = 3, proband = 3)
 # Text annotations
 plotPed(x, textAnnot = list(top = c("1" = "Father"),
                             inside = c("3" = "P")))
-plotPed(x, textAnnot = list(
-  left = list(c("3" = "Proband"), col = 2, font = 2)))
+plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
 
 # Multiple pedigrees
 plotPed(list(x, x, x))
@@ -138,12 +140,11 @@ res = plotPed(x, draw = FALSE)
 drawPed(res$parts, res$scale)
 
 # Manual edit of the plot data
-res$parts$symbols$shape[1] = "diamond"
 res$parts$symbols$fill[1] = "yellow"
 drawPed(res$parts, res$scale)
 
 }
 \seealso{
-\code{\link[=alignPed]{alignPed()}}, \code{\link[=scalePed]{scalePed()}} and \code{\link[=partsPed]{partsPed()}} for the individual
-preparation steps, and \code{\link[=drawPed]{drawPed()}} for drawing prepared parts.
+\code{\link[=alignPed]{alignPed()}}, \code{\link[=scalePed]{scalePed()}} and \code{\link[=partsPed]{partsPed()}} for the individual preparation
+steps, and \code{\link[=drawPed]{drawPed()}} for drawing prepared parts.
 }

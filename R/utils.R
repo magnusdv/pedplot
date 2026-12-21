@@ -20,6 +20,7 @@ stop2 = function(...) {
   idx
 }
 
+# Not used?
 .sexName = function(sex) {
   ans = rep("unknown", length(sex))
   ans[sex == 1L] = "male"
@@ -100,11 +101,8 @@ stop2 = function(...) {
   if(is.function(labs))
     labs = labs(input)
 
-  if(length(labs) == 1L && identical(labs, "num"))
-    return(as.character(input$idx))
-
-  mode(labs) = "character"
   nms = names(labs)
+  labs = as.character(labs)
 
   if(is.null(nms) && length(labs) == nrow(input))
     return(labs)

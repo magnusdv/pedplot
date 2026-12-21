@@ -49,7 +49,7 @@ partsPed = function(align, scale, labs = align$input$id,
 
   # Resolve symbol values once before indexing duplicate nodes
   col = .prepSymbolArg(col, input, 1)
-  lty = .prepSymbolArg(lty, input, 1)
+  lty = .prepSymbolArg(lty, input, if(is.character(lty)) "solid" else 1)
   lwd = .prepSymbolArg(lwd, input, 1)
   hatchCol = .prepSymbolArg(hatchCol, input, col)
   hatched = input$id %in% hatched
@@ -211,13 +211,11 @@ partsPed = function(align, scale, labs = align$input$id,
 
   child = edges[edges$type == "child", ]
   if(nrow(child) && nrow(mats)) {
-    matRows = match(unique(child$mating), mats$mating)
+    kids = split.default(child$to, factor(child$mating, levels = mats$mating))
 
-    # Loop over mating groups and add child bars plus parent stems
-    for(mm in matRows) {
-      m = mats$mating[mm]
-      kidEdges = child[child$mating == m, ]
-      ch = nodeRow[kidEdges$to]
+    # Add child bars and parent stems for each mating
+    for(mm in seq_along(kids)) {
+      ch = nodeRow[kids[[mm]]]
       ch = ch[ch > 0L]
       if(!length(ch))
         next
@@ -257,12 +255,12 @@ partsPed = function(align, scale, labs = align$input$id,
 
       px = mean(nodes$x[par])
       py = if(length(par) == 1L) nodes$y[par] - boxh - dy[par] else
-        mean(nodes$y[par] - boxh / 2)
-      trng = range(target)
+        mean.default(nodes$y[par] - boxh / 2)
+      trng = range.default(target)
 
       # Keep the parent stem away from the ends of wide sibship bars
       xA = if(trng[2L] - trng[1L] < 2 * pconnect)
-        mean(trng)
+        mean.default(trng)
       else
         pmax.int(trng[1L] + pconnect, pmin.int(trng[2L] - pconnect, px))
 
@@ -421,7 +419,7 @@ partsPed = function(align, scale, labs = align$input$id,
     p = pos[i]
     n = length(use)
     pick = function(x, default)
-      rep_len(x %||% default, nrow(align$input))[nodes$idx[use]]
+      .prepSymbolArg(x %||% default, align$input, default)[nodes$idx[use]]
 
     # Convert the grid position to text adjustment at its anchor
     hp = hpos[p]

@@ -1,14 +1,11 @@
 # Align and arrange pedigree components before merging their tables
-.alignPedList = function(x, hideFounders, gap = 1,
-                         nrow = NULL, ncol = NULL, widths = NULL, heights = NULL,
-                         ...) {
+.alignPedList = function(x, hideFounders, gap = 1, nrow = NULL, ncol = NULL,
+                         widths = NULL, heights = NULL, ...) {
   if(!length(x))
     stop2("No pedigrees")
 
   inputs = lapply(x, .getInput)
   nInput = vapply(inputs, NROW, integer(1L))
-  if(any(!nInput))
-    stop2("No individuals")
 
   input = .myRbind(inputs)
   input$idx = seq_len(NROW(input))

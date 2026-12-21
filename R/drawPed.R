@@ -1,21 +1,33 @@
 #' Draw pedigree parts
 #'
-#' Draw a plot object made by [partsPed()]. This function only draws the given
-#' tables and does not inspect the pedigree.
+#' Draw a plot object made by [partsPed()]. This function only draws the given tables and
+#' does not inspect the pedigree.
+#'
+#' Note that plot margins and user coordinates are retained after plotting to allow
+#' further annotation using standard graphics functions.
 #'
 #' @param parts Output from [partsPed()].
 #' @param scale Output from [scalePed()].
 #' @param new A logical. If TRUE, start a new plot.
+#' @param keep.par A logical. If TRUE, retain the graphical parameters after plotting,
+#'   allowing further annotation of the plot.
 #' @param ... Not used.
 #'
 #' @return Invisibly returns `parts`.
-#' @export
 #'
 #' @examples
 #' x = data.frame(id = 1:3, fid = c(0, 0, 1), mid = c(0, 0, 2), sex = c(1, 2, 1))
 #' res = plotPed(x, draw = FALSE)
 #' drawPed(res$parts, res$scale)
-drawPed = function(parts, scale, new = TRUE, ...) {
+#'
+#' @export
+drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
+
+  if(!keep.par) {
+    oldpar = graphics::par(c(scale$marginType, "xpd"))
+    on.exit(graphics::par(oldpar))
+  }
+
   if(new) {
     # Set either line or physical margins before initialising user coordinates
     if(identical(scale$marginType, "mai"))
