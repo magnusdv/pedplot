@@ -109,6 +109,10 @@ plotPed = function(x = NULL, labs = NULL, draw = TRUE, keep.par = FALSE, ...) {
     on.exit(grDevices::dev.off())
   }
 
+  # Enter the next layout panel before measuring it
+  if(draw)
+    .newPanel()
+
   scale = scalePed(align, labs = labs, ...)
   parts = partsPed(align, scale, labs = labs, ...)
 
@@ -116,7 +120,7 @@ plotPed = function(x = NULL, labs = NULL, draw = TRUE, keep.par = FALSE, ...) {
   class(res) = "pedplot"
 
   if(draw)
-    drawPed(parts, scale, keep.par = keep.par)
+     .drawPed(parts, scale, setup = TRUE, keep.par = keep.par)
 
   invisible(res)
 }

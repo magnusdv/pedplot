@@ -19,22 +19,39 @@
 #'
 #' @export
 drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
+  if(new)
+    .newPanel()
+  .drawPed(parts, scale, setup = new, keep.par = keep.par)
+}
+
+# The current margins may be too large for the next panel
+.newPanel = function() {
+  old = graphics::par(mar = numeric(4))
+  on.exit(graphics::par(old))
+  graphics::plot.new()
+}
+
+.drawPed = function(parts, scale, setup, keep.par) {
 
   # Restore graphics parameters
-  old = graphics::par(c("xpd", if(new) scale$marginType else "usr"))
+  old = graphics::par(c("xpd", if(setup) scale$marginType else "usr"))
   on.exit(if(!is.null(old)) graphics::par(old))
 
-  if(new) {
-    # Set either line or physical margins before initialising user coordinates
+  # Optionally set up margins and coordinates
+  if(setup) {
+
+    # Set (line or physical) margins before initialising user coords
     if(identical(scale$marginType, "mai"))
       graphics::par(mai = scale$margins, xpd = TRUE)
     else
       graphics::par(mar = scale$margins, xpd = TRUE)
-    graphics::plot.new()
+
+    # Set up user coordinates
     graphics::plot.window(xlim = scale$usr[1:2], ylim = scale$usr[3:4],
                           xaxs = "i", yaxs = "i")
   }
   else {
+    # Overlay on existing plot, retaining its margins
     graphics::par(usr = scale$usr, xpd = TRUE)
   }
 
@@ -147,7 +164,7 @@ drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
   if(!is.null(tit))
     do.call(graphics::mtext, c(list(text = tit$text, side = 3), tit$args))
 
-  if(new && keep.par)
+  if(setup && keep.par)
     old = NULL
 
   invisible(parts)
