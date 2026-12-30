@@ -20,6 +20,7 @@ scalePed(
   proband = NULL,
   title = NULL,
   titleArgs = list(),
+  textOverflow = 0,
   ...
 )
 }
@@ -30,26 +31,25 @@ scalePed(
 
 \item{cex}{Text size multiplier for labels.}
 
-\item{symbolsize}{Symbol size. With \code{symbolsizeUnit = "auto"} this is a
-multiplier of the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an
-absolute size.}
+\item{symbolsize}{Symbol size. With \code{symbolsizeUnit = "auto"} this is a multiplier of
+the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an absolute size.}
 
-\item{symbolsizeUnit}{Unit for \code{symbolsize}: \code{"auto"} (default), \code{"in"},
-\code{"cm"} or \code{"mm"}.}
+\item{symbolsizeUnit}{Unit for \code{symbolsize}: \code{"auto"} (default), \code{"in"}, \code{"cm"} or
+\code{"mm"}.}
 
 \item{margins}{Plot margins, recycled to bottom, left, top, right.}
 
-\item{marginsUnit}{Unit for \code{margins}: \code{"lines"} (default), \code{"in"}, \code{"cm"}
-or \code{"mm"}. Line margins use \code{par(mar)}, physical margins use \code{par(mai)}.}
+\item{marginsUnit}{Unit for \code{margins}: \code{"lines"} (default), \code{"in"}, \code{"cm"} or \code{"mm"}.
+Line margins use \code{par(mar)}, physical margins use \code{par(mai)}.}
 
-\item{padding}{Extra inner plot space for annotations, recycled to bottom,
-left, top, right.}
+\item{padding}{Extra inner plot space for annotations, recycled to bottom, left, top,
+right.}
 
-\item{paddingUnit}{Unit for \code{padding}: \code{"in"} (default), \code{"cm"}, \code{"mm"} or
-\code{"sym"} (= size of a pedigree symbol).}
+\item{paddingUnit}{Unit for \code{padding}: \code{"in"} (default), \code{"cm"}, \code{"mm"} or \code{"sym"} (=
+size of a pedigree symbol).}
 
-\item{xlim, ylim}{Optional numeric vectors of length 2 giving plot limits in
-user coordinates.}
+\item{xlim, ylim}{Optional numeric vectors of length 2 giving plot limits in user
+coordinates.}
 
 \item{textAnnot}{A named list of text annotations around or inside symbols.}
 
@@ -57,8 +57,13 @@ user coordinates.}
 
 \item{title}{Optional title printed in the top margin.}
 
-\item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the
-title.}
+\item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the title.}
+
+\item{textOverflow}{A numeric or length 1, 2 or 4, giving the margin fractions
+available for text overflow. Short vectors are recycled to length 4 (bottom, left,
+top, right). 0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow,
+i.e., ignore text when computing plot limits. Negative values are not allowed. If a
+\code{title} is given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
 
 \item{...}{Further arguments, currently ignored.}
 }
@@ -78,20 +83,17 @@ A list with scaling values, including:
 }
 }
 \description{
-Resolve symbol size, label dimensions and plot limits for an aligned
-pedigree.
+Resolve symbol size, label dimensions and plot limits for an aligned pedigree.
 }
 \details{
-\code{scalePed()} converts an alignment from \code{\link[=alignPed]{alignPed()}} into sizes and limits
-used when drawing the pedigree. Lengths are computed internally in
-inches, matching base graphics text and device measurements, while user input
-may be given in other units.
+\code{scalePed()} converts an alignment from \code{\link[=alignPed]{alignPed()}} into sizes and limits used when
+drawing the pedigree. Lengths are computed internally in inches, matching base graphics
+text and device measurements, while user input may be given in other units.
 
-Automatic scaling first measures labels and duplication curves, then chooses
-a symbol size fitting the available device region after margins. Symbol boxes,
-labels below symbols, side labels and duplication curves determine the plot
-limits. Extra \code{padding} may be added to give space for additional external
-annotations.
+Automatic scaling first measures labels and duplication curves, then chooses a symbol
+size fitting the available device region after margins. Symbol boxes, labels below
+symbols, side labels and duplication curves determine the plot limits. Extra \code{padding}
+may be added to give space for additional external annotations.
 }
 \examples{
 x = data.frame(id = 1:3, fid = c(0, 0, 1),
@@ -100,5 +102,6 @@ align = alignPed(x)
 scalePed(align)
 scalePed(align, symbolsize = 4, symbolsizeUnit = "mm")
 scalePed(align, padding = c(1, 0, 0, 0), paddingUnit = "sym")
+scalePed(align, labs = c("1" = "very long label"), textOverflow = c(0, Inf))
 
 }

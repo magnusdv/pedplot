@@ -25,20 +25,24 @@ allowing further annotation of the plot.}
     \item{\code{hideFounders}}{Founder IDs to hide from the plot. Both the founder and their
 spouse must be monogamous.}
     \item{\code{cex}}{Text size multiplier for labels.}
-    \item{\code{symbolsize}}{Symbol size. With \code{symbolsizeUnit = "auto"} this is a
-multiplier of the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an
-absolute size.}
-    \item{\code{symbolsizeUnit}}{Unit for \code{symbolsize}: \code{"auto"} (default), \code{"in"},
-\code{"cm"} or \code{"mm"}.}
+    \item{\code{symbolsize}}{Symbol size. With \code{symbolsizeUnit = "auto"} this is a multiplier of
+the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an absolute size.}
+    \item{\code{symbolsizeUnit}}{Unit for \code{symbolsize}: \code{"auto"} (default), \code{"in"}, \code{"cm"} or
+\code{"mm"}.}
     \item{\code{margins}}{Plot margins, recycled to bottom, left, top, right.}
-    \item{\code{marginsUnit}}{Unit for \code{margins}: \code{"lines"} (default), \code{"in"}, \code{"cm"}
-or \code{"mm"}. Line margins use \code{par(mar)}, physical margins use \code{par(mai)}.}
-    \item{\code{padding}}{Extra inner plot space for annotations, recycled to bottom,
-left, top, right.}
-    \item{\code{paddingUnit}}{Unit for \code{padding}: \code{"in"} (default), \code{"cm"}, \code{"mm"} or
-\code{"sym"} (= size of a pedigree symbol).}
-    \item{\code{xlim,ylim}}{Optional numeric vectors of length 2 giving plot limits in
-user coordinates.}
+    \item{\code{marginsUnit}}{Unit for \code{margins}: \code{"lines"} (default), \code{"in"}, \code{"cm"} or \code{"mm"}.
+Line margins use \code{par(mar)}, physical margins use \code{par(mai)}.}
+    \item{\code{textOverflow}}{A numeric or length 1, 2 or 4, giving the margin fractions
+available for text overflow. Short vectors are recycled to length 4 (bottom, left,
+top, right). 0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow,
+i.e., ignore text when computing plot limits. Negative values are not allowed. If a
+\code{title} is given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
+    \item{\code{padding}}{Extra inner plot space for annotations, recycled to bottom, left, top,
+right.}
+    \item{\code{paddingUnit}}{Unit for \code{padding}: \code{"in"} (default), \code{"cm"}, \code{"mm"} or \code{"sym"} (=
+size of a pedigree symbol).}
+    \item{\code{xlim,ylim}}{Optional numeric vectors of length 2 giving plot limits in user
+coordinates.}
     \item{\code{textAnnot}}{A named list of text annotations at \code{top}, \code{left}, \code{right},
 \code{bottom}, the four corners or \code{inside}. Each entry is a label specification,
 or a list with labels first and graphical arguments after.}
@@ -98,8 +102,7 @@ those coordinates.
 }
 \examples{
 # Trio pedigree
-x = data.frame(id = 1:3, fid = c(0, 0, 1),
-               mid = c(0, 0, 2), sex = c(1, 2, 1))
+x = data.frame(id = 1:3, fid = c(0, 0, 1), mid = c(0, 0, 2), sex = c(1, 2, 1))
 plotPed(x)
 
 # Different colours, line types and widths
@@ -124,9 +127,15 @@ plotPed(x, miscarriage = 3, deceased = 3)
 plotPed(x, aff = 3, proband = 3)
 
 # Text annotations
-plotPed(x, textAnnot = list(top = c("1" = "Father"),
-                            inside = c("3" = "P")))
+plotPed(x, textAnnot = list(top = c("1" = "Father"), inside = c("-", "-", "+")))
 plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
+
+# Control text overflow into margins
+labs = c("1" = "very wide label", "3" = "very\ntall\nlabel")
+plotPed(x, labs = labs, textOverflow = 0) # no overflow
+plotPed(x, labs = labs, textOverflow = 1) # to outer edge
+plotPed(x, labs = labs, textOverflow = Inf) # full overflow
+plotPed(x, labs = labs, textOverflow = c(0, 0.8)) # no bottom overflow; 80\% left
 
 # Multiple pedigrees
 plotPed(list(x, x, x))
@@ -134,13 +143,13 @@ plotPed(list(x, x, x))
 # Control layout and gap between multiple pedigrees
 plotPed(list(x,x,x), nrow = 2, gap = 0.5)
 
-
 # Prepare first and draw later
 res = plotPed(x, draw = FALSE)
 drawPed(res$parts, res$scale)
 
 # Manual edit of the plot data
 res$parts$symbols$fill[1] = "yellow"
+res$parts$segments$col = "red"
 drawPed(res$parts, res$scale)
 
 }

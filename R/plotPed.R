@@ -39,7 +39,7 @@
 #' @param keep.par A logical. If TRUE, retain the graphical parameters after plotting,
 #'   allowing further annotation of the plot.
 #' @inheritDotParams alignPed hideFounders
-#' @inheritDotParams scalePed cex symbolsize symbolsizeUnit margins marginsUnit padding paddingUnit xlim ylim
+#' @inheritDotParams scalePed cex symbolsize symbolsizeUnit margins marginsUnit padding paddingUnit textOverflow xlim ylim
 #' @inheritDotParams partsPed shape col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs
 #'
 #' @returns Invisibly, an object of class `pedplot`, containing the alignment (`align`),
@@ -50,8 +50,7 @@
 #'
 #' @examples
 #' # Trio pedigree
-#' x = data.frame(id = 1:3, fid = c(0, 0, 1),
-#'                mid = c(0, 0, 2), sex = c(1, 2, 1))
+#' x = data.frame(id = 1:3, fid = c(0, 0, 1), mid = c(0, 0, 2), sex = c(1, 2, 1))
 #' plotPed(x)
 #'
 #' # Different colours, line types and widths
@@ -76,9 +75,15 @@
 #' plotPed(x, aff = 3, proband = 3)
 #'
 #' # Text annotations
-#' plotPed(x, textAnnot = list(top = c("1" = "Father"),
-#'                             inside = c("3" = "P")))
+#' plotPed(x, textAnnot = list(top = c("1" = "Father"), inside = c("-", "-", "+")))
 #' plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
+#'
+#' # Control text overflow into margins
+#' labs = c("1" = "very wide label", "3" = "very\ntall\nlabel")
+#' plotPed(x, labs = labs, textOverflow = 0) # no overflow
+#' plotPed(x, labs = labs, textOverflow = 1) # to outer edge
+#' plotPed(x, labs = labs, textOverflow = Inf) # full overflow
+#' plotPed(x, labs = labs, textOverflow = c(0, 0.8)) # no bottom overflow; 80% left
 #'
 #' # Multiple pedigrees
 #' plotPed(list(x, x, x))
@@ -86,13 +91,13 @@
 #' # Control layout and gap between multiple pedigrees
 #' plotPed(list(x,x,x), nrow = 2, gap = 0.5)
 #'
-#'
 #' # Prepare first and draw later
 #' res = plotPed(x, draw = FALSE)
 #' drawPed(res$parts, res$scale)
 #'
 #' # Manual edit of the plot data
 #' res$parts$symbols$fill[1] = "yellow"
+#' res$parts$segments$col = "red"
 #' drawPed(res$parts, res$scale)
 #'
 #' @export

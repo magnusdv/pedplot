@@ -1,42 +1,41 @@
 #' Scale a pedigree plot
 #'
-#' Resolve symbol size, label dimensions and plot limits for an aligned
-#' pedigree.
+#' Resolve symbol size, label dimensions and plot limits for an aligned pedigree.
 #'
-#' `scalePed()` converts an alignment from [alignPed()] into sizes and limits
-#' used when drawing the pedigree. Lengths are computed internally in
-#' inches, matching base graphics text and device measurements, while user input
-#' may be given in other units.
+#' `scalePed()` converts an alignment from [alignPed()] into sizes and limits used when
+#' drawing the pedigree. Lengths are computed internally in inches, matching base graphics
+#' text and device measurements, while user input may be given in other units.
 #'
-#' Automatic scaling first measures labels and duplication curves, then chooses
-#' a symbol size fitting the available device region after margins. Symbol boxes,
-#' labels below symbols, side labels and duplication curves determine the plot
-#' limits. Extra `padding` may be added to give space for additional external
-#' annotations.
-#'
+#' Automatic scaling first measures labels and duplication curves, then chooses a symbol
+#' size fitting the available device region after margins. Symbol boxes, labels below
+#' symbols, side labels and duplication curves determine the plot limits. Extra `padding`
+#' may be added to give space for additional external annotations.
 #'
 #' @param align Output from [alignPed()].
 #' @param labs Labels printed below symbols.
 #' @param textAnnot A named list of text annotations around or inside symbols.
 #' @param proband IDs of proband individuals, used to reserve arrow space.
 #' @param title Optional title printed in the top margin.
-#' @param titleArgs A list of arguments passed to [graphics::mtext()] for the
-#'    title.
+#' @param titleArgs A list of arguments passed to [graphics::mtext()] for the title.
 #' @param cex Text size multiplier for labels.
-#' @param symbolsize Symbol size. With `symbolsizeUnit = "auto"` this is a
-#'   multiplier of the automatic size. With `"in"`, `"cm"` or `"mm"` it is an
-#'   absolute size.
-#' @param symbolsizeUnit Unit for `symbolsize`: `"auto"` (default), `"in"`,
-#'   `"cm"` or `"mm"`.
+#' @param symbolsize Symbol size. With `symbolsizeUnit = "auto"` this is a multiplier of
+#'   the automatic size. With `"in"`, `"cm"` or `"mm"` it is an absolute size.
+#' @param symbolsizeUnit Unit for `symbolsize`: `"auto"` (default), `"in"`, `"cm"` or
+#'   `"mm"`.
 #' @param margins Plot margins, recycled to bottom, left, top, right.
-#' @param marginsUnit Unit for `margins`: `"lines"` (default), `"in"`, `"cm"`
-#'   or `"mm"`. Line margins use `par(mar)`, physical margins use `par(mai)`.
-#' @param padding Extra inner plot space for annotations, recycled to bottom,
-#'   left, top, right.
-#' @param paddingUnit Unit for `padding`: `"in"` (default), `"cm"`, `"mm"` or
-#'   `"sym"` (= size of a pedigree symbol).
-#' @param xlim,ylim Optional numeric vectors of length 2 giving plot limits in
-#'   user coordinates.
+#' @param marginsUnit Unit for `margins`: `"lines"` (default), `"in"`, `"cm"` or `"mm"`.
+#'   Line margins use `par(mar)`, physical margins use `par(mai)`.
+#' @param textOverflow A numeric or length 1, 2 or 4, giving the margin fractions
+#'   available for text overflow. Short vectors are recycled to length 4 (bottom, left,
+#'   top, right). 0 = no overflow, 1 = overflow to the outer edge, `Inf` = full overflow,
+#'   i.e., ignore text when computing plot limits. Negative values are not allowed. If a
+#'   `title` is given, top overflow is suppressed unless its `textOverflow` is `Inf`.
+#' @param padding Extra inner plot space for annotations, recycled to bottom, left, top,
+#'   right.
+#' @param paddingUnit Unit for `padding`: `"in"` (default), `"cm"`, `"mm"` or `"sym"` (=
+#'   size of a pedigree symbol).
+#' @param xlim,ylim Optional numeric vectors of length 2 giving plot limits in user
+#'   coordinates.
 #' @param ... Further arguments, currently ignored.
 #'
 #' @return A list with scaling values, including:
@@ -59,6 +58,7 @@
 #' scalePed(align)
 #' scalePed(align, symbolsize = 4, symbolsizeUnit = "mm")
 #' scalePed(align, padding = c(1, 0, 0, 0), paddingUnit = "sym")
+#' scalePed(align, labs = c("1" = "very long label"), textOverflow = c(0, Inf))
 #'
 #' @export
 scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
@@ -66,7 +66,8 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
                     margins = 1, marginsUnit = c("lines", "in", "cm", "mm"),
                     padding = 0, paddingUnit = c("in", "cm", "mm", "sym"),
                     xlim = NULL, ylim = NULL, textAnnot = NULL,
-                    proband = NULL, title = NULL, titleArgs = list(), ...) {
+                    proband = NULL, title = NULL, titleArgs = list(),
+                    textOverflow = 0, ...) {
 
   symbolsizeUnit = match.arg(symbolsizeUnit)
   marginsUnit = match.arg(marginsUnit)
@@ -113,9 +114,14 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
   }
 
   margin = .marginSpec(margins, marginsUnit)
+  textOverflow = .recycle4(textOverflow, "textOverflow")
+  if(anyNA(textOverflow) || any(textOverflow < 0))
+    stop2("`textOverflow` must be non-negative")
 
   # Titles use margin space, not the inner plot region
   if(length(title) && nzchar(title)) {
+    if(is.finite(textOverflow[3L]))
+      textOverflow[3L] = 0
     titleArgs = .setTitleArgs(titleArgs, cex)
     if(margin$type == "mar")
       margin$value[3L] = max(margin$value[3L], titleArgs$line + titleArgs$cex)
@@ -134,6 +140,8 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
   if(any(psize <= 0))
     stop2("Margins leave no room for the plot")
 
+  overflowIn = textOverflow * graphics::par("mai")
+  overflowIn[is.infinite(textOverflow)] = Inf # Inf * 0 is NaN
   padCoef = .paddingCoef(padding, paddingUnit)
   fixedPad = padCoef$fixed
   symPad = padCoef$sym
@@ -150,6 +158,7 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
     maxBetween = if(any(between)) max(labSize$height[between]) else 0
     maxBottom = if(any(bottom)) max(labSize$height[bottom]) else 0
     bottomNeed = if(maxBottom > 0) labGapIn + maxBottom + bottomGapIn else 0
+    bottomNeed = max(0, bottomNeed - overflowIn[1L])
     betweenNeed = if(nLev > 1L) labGapIn + maxBetween + levelGapIn else 0
 
     vpadIn = fixedPad[1L] + fixedPad[3L]
@@ -237,6 +246,15 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
               pmax.int(0, labSize$height[side] / 2 - boxIn / 2),
               pmax.int(0, annY + annHeight / 2))
 
+  # Text follows the symbols in all four extent vectors
+  if(any(overflowIn > 0)) {
+    txt = seq_along(xpos) > nrow(nodes)
+    leftIn[txt] = leftIn[txt] - overflowIn[2L]
+    rightIn[txt] = rightIn[txt] - overflowIn[4L]
+    lowerIn[txt] = lowerIn[txt] - overflowIn[1L]
+    upperIn[txt] = upperIn[txt] - overflowIn[3L]
+  }
+
   if(is.null(xlim)) {
     xs = .axisScale(xpos, xrange, leftIn, rightIn, psize[1L],
                     paddingIn[2L], paddingIn[4L])
@@ -286,13 +304,11 @@ scalePed = function(align, labs = align$input$id, cex = 1, symbolsize = 1,
        paddingIn = paddingIn, hscale = hscale, vscale = vscale, usr = usr)
 }
 
-# Convert a scalar or four-vector to bottom, left, top, right
+# Recycle to bottom, left, top, right
 .recycle4 = function(x, what) {
-  if(length(x) == 1L)
-    x = rep(x, 4L)
-  if(length(x) != 4L)
-    stop2("`", what, "` must have length 1 or 4")
-  as.numeric(x)
+  if(!length(x) %in% c(1L, 2L, 4L))
+    stop2("`", what, "` must have length 1, 2 or 4")
+  rep_len(as.numeric(x), 4L)
 }
 
 # Convert supported physical units to inches
