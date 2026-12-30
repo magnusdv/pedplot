@@ -40,7 +40,7 @@
 #'   allowing further annotation of the plot.
 #' @inheritDotParams alignPed hideFounders
 #' @inheritDotParams scalePed cex symbolsize symbolsizeUnit margins marginsUnit padding paddingUnit textOverflow xlim ylim
-#' @inheritDotParams partsPed shape col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs
+#' @inheritDotParams partsPed shape col fill lty lwd hatched hatchCol hatchDensity hatchAngle hatchLwd aff carrier deceased miscarriage proband textAnnot title titleArgs box
 #'
 #' @returns Invisibly, an object of class `pedplot`, containing the alignment (`align`),
 #'   scaling information (`scale`), drawing tables (`parts`) and matched call (`call`).
@@ -64,6 +64,11 @@
 #' # Change symbol shapes without changing sex
 #' plotPed(x, shape = c("1" = "diamond"))
 #'
+#' # Box around the plot
+#' plotPed(x, title = "title", box = TRUE)
+#' plotPed(x, title = "title", box = list(col = "red"), padding = 0.1)
+#' plotPed(x, title = "title", box = "outer")
+#'
 #' # Hatching
 #' plotPed(x, hatched = 3, cex = 1.5)
 #' plotPed(x, hatched = 3, lwd = 2, cex = 1.5)
@@ -79,11 +84,12 @@
 #' plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
 #'
 #' # Control text overflow into margins
-#' labs = c("1" = "very wide label", "3" = "very\ntall\nlabel")
-#' plotPed(x, labs = labs, textOverflow = 0) # no overflow
-#' plotPed(x, labs = labs, textOverflow = 1) # to outer edge
-#' plotPed(x, labs = labs, textOverflow = Inf) # full overflow
-#' plotPed(x, labs = labs, textOverflow = c(0, 0.8)) # no bottom overflow; 80% left
+#' lb = c("1" = "very wide label", "3" = "very\ntall\nlabel")
+#' bx = list(col = "red", lty = 2)
+#' plotPed(x, labs = lb, textOverflow = 0, box = bx) # no overflow
+#' plotPed(x, labs = lb, textOverflow = 1, box = bx) # to outer edge
+#' plotPed(x, labs = lb, textOverflow = Inf, box = bx) # full overflow
+#' plotPed(x, labs = lb, textOverflow = c(0, .8), box = bx) # no vertical, 80% horizontal
 #'
 #' # Multiple pedigrees
 #' plotPed(list(x, x, x))

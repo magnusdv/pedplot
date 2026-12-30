@@ -5,31 +5,30 @@
 #' @param align Output from [alignPed()].
 #' @param scale Output from [scalePed()].
 #' @param labs Labels printed below symbols.
-#' @param textAnnot A named list of text annotations at `top`, `left`, `right`,
-#'   `bottom`, the four corners or `inside`. Each entry is a label specification,
-#'   or a list with labels first and graphical arguments after.
-#' @param title Optional title printed in the top margin.
-#' @param titleArgs A list of arguments passed to [graphics::mtext()] for the
-#'   title.
-#' @param col,fill,lty,lwd Graphical values recycled over individuals. Named
-#'   values apply to every corresponding ID.
-#' @param shape Symbol shapes (`"square"`, `"circle"`, `"diamond"` or
-#'   `"triangle"`), specified as a character vector like `col` and `fill`.
-#'   Defaults are based on sex and `miscarriage`.
+#' @param textAnnot A named list of text annotations at `top`, `left`, `right`, `bottom`,
+#'   the four corners or `inside`. Each entry is a label specification, or a list with
+#'   labels first and graphical arguments after.
+#' @param title A character title to be printed in the top margin.
+#' @param titleArgs A list of arguments passed to [graphics::mtext()] for the title.
+#' @param box If `TRUE`, a box is drawn around the plot. Alternatively, specify a region
+#'   or a list of arguments passed onto [graphics::box()].
+#' @param col,fill,lty,lwd Graphical values recycled over individuals. Named values apply
+#'   to every corresponding ID.
+#' @param shape Symbol shapes (`"square"`, `"circle"`, `"diamond"` or `"triangle"`),
+#'   specified as a character vector like `col` and `fill`. Defaults are based on sex and
+#'   `miscarriage`.
 #' @param hatched IDs of individuals whose symbols are hatched.
 #' @param hatchCol Hatch colours, defaulting to the corresponding border colours.
 #' @param hatchDensity,hatchAngle Hatch density and angle.
 #' @param hatchLwd Hatch line width.
-#' @param aff IDs of affected individuals, filled black unless overridden by
-#'   `fill`.
+#' @param aff IDs of affected individuals, filled black unless overridden by `fill`.
 #' @param carrier IDs of carrier individuals.
 #' @param deceased IDs of deceased individuals.
 #' @param miscarriage IDs of miscarriage individuals.
 #' @param proband IDs of proband individuals.
 #' @param ... Not used.
 #'
-#' @return A list with symbols, segments, curves and texts.
-#' @export
+#' @return A list with symbols, segments, curves, texts, title and box.
 #'
 #' @examples
 #' x = data.frame(id = 1:3, fid = c(0, 0, 1), mid = c(0, 0, 2), sex = c(1, 2, 1))
@@ -37,13 +36,15 @@
 #' scale = scalePed(align)
 #' parts = partsPed(align, scale)
 #' names(parts)
+#'
+#' @export
 partsPed = function(align, scale, labs = align$input$id,
                     col = 1, fill = NA, lty = 1, lwd = 1,
                     hatched = NULL, hatchCol = col, hatchDensity = 25, hatchAngle = 45,
                     hatchLwd = 1, aff = NULL, carrier = NULL, deceased = NULL,
                     miscarriage = NULL, proband = NULL,
                     textAnnot = NULL, title = NULL, titleArgs = list(),
-                    shape = NULL, ...) {
+                    shape = NULL, box = FALSE, ...) {
   input = align$input
   nodes = align$nodes
 
@@ -100,6 +101,16 @@ partsPed = function(align, scale, labs = align$input$id,
                      args = .setTitleArgs(titleArgs, cex = scale$cex))
   }
 
+  # Prepare arguments for graphics::box()
+  if(isFALSE(box))
+    box = NULL
+  else if(isTRUE(box))
+    box = list()
+  else if(is.character(box) && length(box) == 1L)
+    box = list(which = box)
+  else if(!is.list(box))
+    stop2("`box` must be a logical, a region name or a list")
+
   # Move annotation anchors from node tops to their symbol positions
   textAnnot = .prepTextAnnot(align, textAnnot, scale$cex)
   if(nrow(textAnnot)) {
@@ -126,7 +137,8 @@ partsPed = function(align, scale, labs = align$input$id,
        title = titlePart,
        hatchDensity = hatchDensity[1L],
        hatchAngle = hatchAngle[1L],
-       hatchLwd = hatchLwd[1L])
+       hatchLwd = hatchLwd[1L],
+       box = box)
 }
 
 # Expand graphical values by input position or ID

@@ -26,6 +26,7 @@ partsPed(
   title = NULL,
   titleArgs = list(),
   shape = NULL,
+  box = FALSE,
   ...
 )
 }
@@ -36,8 +37,8 @@ partsPed(
 
 \item{labs}{Labels printed below symbols.}
 
-\item{col, fill, lty, lwd}{Graphical values recycled over individuals. Named
-values apply to every corresponding ID.}
+\item{col, fill, lty, lwd}{Graphical values recycled over individuals. Named values apply
+to every corresponding ID.}
 
 \item{hatched}{IDs of individuals whose symbols are hatched.}
 
@@ -47,8 +48,7 @@ values apply to every corresponding ID.}
 
 \item{hatchLwd}{Hatch line width.}
 
-\item{aff}{IDs of affected individuals, filled black unless overridden by
-\code{fill}.}
+\item{aff}{IDs of affected individuals, filled black unless overridden by \code{fill}.}
 
 \item{carrier}{IDs of carrier individuals.}
 
@@ -58,23 +58,25 @@ values apply to every corresponding ID.}
 
 \item{proband}{IDs of proband individuals.}
 
-\item{textAnnot}{A named list of text annotations at \code{top}, \code{left}, \code{right},
-\code{bottom}, the four corners or \code{inside}. Each entry is a label specification,
-or a list with labels first and graphical arguments after.}
+\item{textAnnot}{A named list of text annotations at \code{top}, \code{left}, \code{right}, \code{bottom},
+the four corners or \code{inside}. Each entry is a label specification, or a list with
+labels first and graphical arguments after.}
 
-\item{title}{Optional title printed in the top margin.}
+\item{title}{A character title to be printed in the top margin.}
 
-\item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the
-title.}
+\item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the title.}
 
-\item{shape}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or
-\code{"triangle"}), specified as a character vector like \code{col} and \code{fill}.
-Defaults are based on sex and \code{miscarriage}.}
+\item{shape}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or \code{"triangle"}),
+specified as a character vector like \code{col} and \code{fill}. Defaults are based on sex and
+\code{miscarriage}.}
+
+\item{box}{If \code{TRUE}, a box is drawn around the plot. Alternatively, specify a region
+or a list of arguments passed onto \code{\link[graphics:box]{graphics::box()}}.}
 
 \item{...}{Not used.}
 }
 \value{
-A list with symbols, segments, curves and texts.
+A list with symbols, segments, curves, texts, title and box.
 }
 \description{
 Convert alignment and scale into simple drawing tables.
@@ -85,4 +87,5 @@ align = alignPed(x)
 scale = scalePed(align)
 parts = partsPed(align, scale)
 names(parts)
+
 }

@@ -59,11 +59,11 @@ coordinates.}
 
 \item{titleArgs}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the title.}
 
-\item{textOverflow}{A numeric or length 1, 2 or 4, giving the margin fractions
-available for text overflow. Short vectors are recycled to length 4 (bottom, left,
-top, right). 0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow,
-i.e., ignore text when computing plot limits. Negative values are not allowed. If a
-\code{title} is given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
+\item{textOverflow}{A numeric of length 1, 2 or 4, giving margin fractions available
+for text overflow. Short vectors are recycled to length 4 (bottom, left, top, right).
+0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow, i.e., ignore
+text when computing plot limits. Negative values are not allowed. If a \code{title} is
+given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
 
 \item{...}{Further arguments, currently ignored.}
 }

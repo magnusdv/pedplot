@@ -32,34 +32,34 @@ the automatic size. With \code{"in"}, \code{"cm"} or \code{"mm"} it is an absolu
     \item{\code{margins}}{Plot margins, recycled to bottom, left, top, right.}
     \item{\code{marginsUnit}}{Unit for \code{margins}: \code{"lines"} (default), \code{"in"}, \code{"cm"} or \code{"mm"}.
 Line margins use \code{par(mar)}, physical margins use \code{par(mai)}.}
-    \item{\code{textOverflow}}{A numeric or length 1, 2 or 4, giving the margin fractions
-available for text overflow. Short vectors are recycled to length 4 (bottom, left,
-top, right). 0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow,
-i.e., ignore text when computing plot limits. Negative values are not allowed. If a
-\code{title} is given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
+    \item{\code{textOverflow}}{A numeric of length 1, 2 or 4, giving margin fractions available
+for text overflow. Short vectors are recycled to length 4 (bottom, left, top, right).
+0 = no overflow, 1 = overflow to the outer edge, \code{Inf} = full overflow, i.e., ignore
+text when computing plot limits. Negative values are not allowed. If a \code{title} is
+given, top overflow is suppressed unless its \code{textOverflow} is \code{Inf}.}
     \item{\code{padding}}{Extra inner plot space for annotations, recycled to bottom, left, top,
 right.}
     \item{\code{paddingUnit}}{Unit for \code{padding}: \code{"in"} (default), \code{"cm"}, \code{"mm"} or \code{"sym"} (=
 size of a pedigree symbol).}
     \item{\code{xlim,ylim}}{Optional numeric vectors of length 2 giving plot limits in user
 coordinates.}
-    \item{\code{textAnnot}}{A named list of text annotations at \code{top}, \code{left}, \code{right},
-\code{bottom}, the four corners or \code{inside}. Each entry is a label specification,
-or a list with labels first and graphical arguments after.}
-    \item{\code{title}}{Optional title printed in the top margin.}
-    \item{\code{titleArgs}}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the
-title.}
-    \item{\code{col,fill,lty,lwd}}{Graphical values recycled over individuals. Named
-values apply to every corresponding ID.}
-    \item{\code{shape}}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or
-\code{"triangle"}), specified as a character vector like \code{col} and \code{fill}.
-Defaults are based on sex and \code{miscarriage}.}
+    \item{\code{textAnnot}}{A named list of text annotations at \code{top}, \code{left}, \code{right}, \code{bottom},
+the four corners or \code{inside}. Each entry is a label specification, or a list with
+labels first and graphical arguments after.}
+    \item{\code{title}}{A character title to be printed in the top margin.}
+    \item{\code{titleArgs}}{A list of arguments passed to \code{\link[graphics:mtext]{graphics::mtext()}} for the title.}
+    \item{\code{box}}{If \code{TRUE}, a box is drawn around the plot. Alternatively, specify a region
+or a list of arguments passed onto \code{\link[graphics:box]{graphics::box()}}.}
+    \item{\code{col,fill,lty,lwd}}{Graphical values recycled over individuals. Named values apply
+to every corresponding ID.}
+    \item{\code{shape}}{Symbol shapes (\code{"square"}, \code{"circle"}, \code{"diamond"} or \code{"triangle"}),
+specified as a character vector like \code{col} and \code{fill}. Defaults are based on sex and
+\code{miscarriage}.}
     \item{\code{hatched}}{IDs of individuals whose symbols are hatched.}
     \item{\code{hatchCol}}{Hatch colours, defaulting to the corresponding border colours.}
     \item{\code{hatchDensity,hatchAngle}}{Hatch density and angle.}
     \item{\code{hatchLwd}}{Hatch line width.}
-    \item{\code{aff}}{IDs of affected individuals, filled black unless overridden by
-\code{fill}.}
+    \item{\code{aff}}{IDs of affected individuals, filled black unless overridden by \code{fill}.}
     \item{\code{carrier}}{IDs of carrier individuals.}
     \item{\code{deceased}}{IDs of deceased individuals.}
     \item{\code{miscarriage}}{IDs of miscarriage individuals.}
@@ -116,6 +116,11 @@ plotPed(x, cex = 2, fill = c("2" = "gold"), hatched = "2", hatchDensity = 20)
 # Change symbol shapes without changing sex
 plotPed(x, shape = c("1" = "diamond"))
 
+# Box around the plot
+plotPed(x, title = "title", box = TRUE)
+plotPed(x, title = "title", box = list(col = "red"), padding = 0.1)
+plotPed(x, title = "title", box = "outer")
+
 # Hatching
 plotPed(x, hatched = 3, cex = 1.5)
 plotPed(x, hatched = 3, lwd = 2, cex = 1.5)
@@ -131,11 +136,12 @@ plotPed(x, textAnnot = list(top = c("1" = "Father"), inside = c("-", "-", "+")))
 plotPed(x, textAnnot = list(left = list(c("3" = "Proband"), col = 2, font = 2)))
 
 # Control text overflow into margins
-labs = c("1" = "very wide label", "3" = "very\ntall\nlabel")
-plotPed(x, labs = labs, textOverflow = 0) # no overflow
-plotPed(x, labs = labs, textOverflow = 1) # to outer edge
-plotPed(x, labs = labs, textOverflow = Inf) # full overflow
-plotPed(x, labs = labs, textOverflow = c(0, 0.8)) # no bottom overflow; 80\% left
+lb = c("1" = "very wide label", "3" = "very\ntall\nlabel")
+bx = list(col = "red", lty = 2)
+plotPed(x, labs = lb, textOverflow = 0, box = bx) # no overflow
+plotPed(x, labs = lb, textOverflow = 1, box = bx) # to outer edge
+plotPed(x, labs = lb, textOverflow = Inf, box = bx) # full overflow
+plotPed(x, labs = lb, textOverflow = c(0, .8), box = bx) # no vertical, 80\% horizontal
 
 # Multiple pedigrees
 plotPed(list(x, x, x))

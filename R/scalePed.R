@@ -25,11 +25,11 @@
 #' @param margins Plot margins, recycled to bottom, left, top, right.
 #' @param marginsUnit Unit for `margins`: `"lines"` (default), `"in"`, `"cm"` or `"mm"`.
 #'   Line margins use `par(mar)`, physical margins use `par(mai)`.
-#' @param textOverflow A numeric or length 1, 2 or 4, giving the margin fractions
-#'   available for text overflow. Short vectors are recycled to length 4 (bottom, left,
-#'   top, right). 0 = no overflow, 1 = overflow to the outer edge, `Inf` = full overflow,
-#'   i.e., ignore text when computing plot limits. Negative values are not allowed. If a
-#'   `title` is given, top overflow is suppressed unless its `textOverflow` is `Inf`.
+#' @param textOverflow A numeric of length 1, 2 or 4, giving margin fractions available
+#'   for text overflow. Short vectors are recycled to length 4 (bottom, left, top, right).
+#'   0 = no overflow, 1 = overflow to the outer edge, `Inf` = full overflow, i.e., ignore
+#'   text when computing plot limits. Negative values are not allowed. If a `title` is
+#'   given, top overflow is suppressed unless its `textOverflow` is `Inf`.
 #' @param padding Extra inner plot space for annotations, recycled to bottom, left, top,
 #'   right.
 #' @param paddingUnit Unit for `padding`: `"in"` (default), `"cm"`, `"mm"` or `"sym"` (=

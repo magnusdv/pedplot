@@ -164,6 +164,9 @@ drawPed = function(parts, scale, new = TRUE, keep.par = FALSE, ...) {
   if(!is.null(tit))
     do.call(graphics::mtext, c(list(text = tit$text, side = 3), tit$args))
 
+  if(!is.null(parts$box))
+    do.call(graphics::box, parts$box)
+
   if(setup && keep.par)
     old = NULL
 
